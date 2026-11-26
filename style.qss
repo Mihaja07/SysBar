@@ -1,6 +1,6 @@
 QWidget{
     color: white;
-    font-size: 8px;
+    font-size: //-//px;
 }
 QWidget#bg{
     border-bottom-left-radius: 8px;
@@ -19,8 +19,9 @@ QProgressBar::chunk{
     border-radius: 2px;
 }
 QPushButton{
-    height: 4px;
-    width: 4px;
+    /* font-size: //-//px; */
+    height: //-//px;
+    width: //-//px;
     padding: 4px;
     background: #e535136d;
     border: none;

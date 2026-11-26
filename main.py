@@ -1,5 +1,6 @@
 from PyQt5.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QProgressBar, QHBoxLayout
-from PyQt5.QtCore import Qt, QThread, QObject, pyqtSignal
+from PyQt5.QtCore import Qt, QThread, QObject, pyqtSignal, QSize
+from PyQt5.QtGui import QIcon, QPixmap
 from res_usage import get_usage
 import time
 import sys
@@ -8,20 +9,20 @@ import data
 class GameBar(QWidget):
     def __init__(self):
         super().__init__()
+        self.data = data.Data()
+        self.data.get("font-size", 10)
         self.initUI()
-        self.ApplyStyle()
+        self.ApplyStyle(self.data.get("font-size"))
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
         self.setAttribute(Qt.WA_TranslucentBackground, True)
         self.show()
         self.start()
         self._drag_pos = None
-        self.data = data.Data()
-        self.data.get("font", 10)
     
-    def ApplyStyle(self):
+    def ApplyStyle(self, font:int):
         try:
             with open("style.qss", "r") as file:
-                self.setStyleSheet(file.read())
+                self.setStyleSheet(file.read().replace("//-//", str(font)))
         except FileNotFoundError:
             pass
     
@@ -30,9 +31,9 @@ class GameBar(QWidget):
 
         container = QWidget(self)
         container.setObjectName("bg")
-        c_layout = QHBoxLayout(container)
-        c_layout.setSpacing(3)
-        c_layout.setContentsMargins(3, 3, 3, 3)
+        self.c_layout = QHBoxLayout(container)
+        self.c_layout.setSpacing(3)
+        self.c_layout.setContentsMargins(3, 3, 3, 3)
 
         self.cpu = QProgressBar()
         self.cpu.setValue(0)
@@ -40,18 +41,51 @@ class GameBar(QWidget):
         self.ram.setValue(0)
         self.gpu = QProgressBar()
         self.gpu.setValue(0)
-        close_btn = QPushButton()
-        close_btn.clicked.connect(self.close)
+        self.zoom_out_btn = QPushButton()
+        self.zoom_out_btn.clicked.connect(lambda: self.zoom(-1))
+        self.zoom_in_btn = QPushButton()
+        self.zoom_in_btn.clicked.connect(lambda: self.zoom(1))
+        self.close_btn = QPushButton()
+        self.close_btn.clicked.connect(self.close)
 
-        c_layout.addWidget(QLabel("CPU"))
-        c_layout.addWidget(self.cpu)
-        c_layout.addWidget(QLabel("GPU"))
-        c_layout.addWidget(self.gpu)
-        c_layout.addWidget(QLabel("RAM"))
-        c_layout.addWidget(self.ram)
-        c_layout.addWidget(close_btn)
+        self.setButtonIcon(self.data.get("font"))
+
+        self.c_layout.addWidget(self.zoom_out_btn)
+        self.c_layout.addWidget(self.zoom_in_btn)
+        self.c_layout.addWidget(self.close_btn)
+        self.c_layout.addWidget(QLabel("CPU"))
+        self.c_layout.addWidget(self.cpu)
+        self.c_layout.addWidget(QLabel("GPU"))
+        self.c_layout.addWidget(self.gpu)
+        self.c_layout.addWidget(QLabel("RAM"))
+        self.c_layout.addWidget(self.ram)
 
         layout.addWidget(container)
+    
+    def zoom(self, amount):
+        if self.data.get("font-size") + amount > 20 or self.data.get("font-size") + amount < 5:
+            return
+        font_size = self.data.get("font-size")
+        font_size += amount
+        font_size = int(font_size)
+        self.data.save("font-size", font_size)
+        self.ApplyStyle(font_size)
+        self.adjustSize()
+        self.setButtonIcon(font_size)
+    
+    def setButtonIcon(self, size):
+        size = int(size)
+        icon1 = QPixmap("images/minus.png").scaled(size-2, size-2)
+        icon2 = QPixmap("images/plus.png").scaled(size-2, size-2)
+        icon3 = QPixmap("images/cross.png").scaled(size-2, size-2)
+
+        self.zoom_out_btn.setIcon(QIcon(icon1))
+        self.zoom_in_btn.setIcon(QIcon(icon2))
+        self.close_btn.setIcon(QIcon(icon3))
+
+        self.zoom_out_btn.setIconSize(QSize(size, size))
+        self.zoom_in_btn.setIconSize(QSize(size, size))
+        self.close_btn.setIconSize(QSize(size, size))
     
     def start(self):
         self.update_thread = QThread()
@@ -106,9 +140,9 @@ class Worker(QObject):
             usage = get_usage()
             self.ressource.emit(usage)
 
-            elasped = time.perf_counter() - start
+            elapsed = time.perf_counter() - start
 
-            time.sleep(max(0, self.WAIT - elasped))
+            time.sleep(max(0, self.WAIT - elapsed))
 
 
 if __name__ == '__main__':
