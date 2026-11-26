@@ -1,5 +1,5 @@
 from PyQt5.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QProgressBar, QHBoxLayout
-from PyQt5.QtCore import Qt, QThread, QObject, pyqtSignal, QSize
+from PyQt5.QtCore import Qt, QThread, QObject, pyqtSignal, QSize, QPoint, QTimer
 from PyQt5.QtGui import QIcon, QPixmap
 from res_usage import get_usage
 import time
@@ -28,10 +28,12 @@ class GameBar(QWidget):
     
     def initUI(self):
         layout = QHBoxLayout(self)
+        layout.setSpacing(0)
+        layout.setContentsMargins(0, 0, 0, 0)
 
-        container = QWidget(self)
-        container.setObjectName("bg")
-        self.c_layout = QHBoxLayout(container)
+        self.container = QWidget(self)
+        self.container.setObjectName("bg")
+        self.c_layout = QHBoxLayout(self.container)
         self.c_layout.setSpacing(3)
         self.c_layout.setContentsMargins(3, 3, 3, 3)
 
@@ -48,7 +50,9 @@ class GameBar(QWidget):
         self.close_btn = QPushButton()
         self.close_btn.clicked.connect(self.close)
 
-        self.setButtonIcon(self.data.get("font"))
+        self.setButtonIcon(self.data.get("font-size"))
+        self.timer = QTimer()
+        self.timer.timeout.connect(self.snapWindowToEdge)
 
         self.c_layout.addWidget(self.zoom_out_btn)
         self.c_layout.addWidget(self.zoom_in_btn)
@@ -60,7 +64,9 @@ class GameBar(QWidget):
         self.c_layout.addWidget(QLabel("RAM"))
         self.c_layout.addWidget(self.ram)
 
-        layout.addWidget(container)
+        layout.addWidget(self.container)
+
+        self.timer.start(10)
     
     def zoom(self, amount):
         if self.data.get("font-size") + amount > 20 or self.data.get("font-size") + amount < 5:
@@ -116,8 +122,21 @@ class GameBar(QWidget):
        event.accept()
     
     def mouseReleaseEvent(self, event):
+        self.timer.start(10)
         self._drag_pos = None
         event.accept()
+    
+    def snapWindowToEdge(self):
+        pos = Vec2D(point=self.mapToGlobal(QPoint(0,0)))
+
+        if pos.get_y() > 0:
+            if (pos - pos.get_y_only() / 10).length() > .01:
+                pos = pos - pos.get_y_only() / 10
+            else:
+                pos = pos - Vec2D(0, 1)
+            self.move(pos.toQpoint())
+        else:
+            self.timer.stop()
 
 
 class Worker(QObject):
@@ -144,6 +163,39 @@ class Worker(QObject):
 
             time.sleep(max(0, self.WAIT - elapsed))
 
+class Vec2D:
+    def __init__(self, x=0, y=0, point:QPoint = None):
+        if point:
+            self.x = point.x()
+            self.y = point.y()
+        else:
+            self.x = x
+            self.y = y
+    
+    def toQpoint(self):
+        return QPoint(int(self.x), int(self.y))
+
+    def get_x(self):
+        return self.x
+    
+    def get_y(self):
+        return self.y
+
+    def get_y_only(self):
+        return Vec2D(0, self.y)
+    
+    def length(self):
+        return (self.x ** 2 + self.y ** 2) ** 0.5
+
+    def __sub__(self, vec):
+        return Vec2D(self.x - vec.get_x(), self.y - vec.get_y())
+    
+    def __truediv__(self, x):
+        return Vec2D(self.x / x, self.y / x)
+
+    def __str__(self):
+        return f"x: {self.x}, y: {self.y}"
+    
 
 if __name__ == '__main__':
     app = QApplication(sys.argv)
