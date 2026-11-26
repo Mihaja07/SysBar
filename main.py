@@ -38,10 +38,13 @@ class GameBar(QWidget):
         self.c_layout.setContentsMargins(3, 3, 3, 3)
 
         self.cpu = QProgressBar()
+        self.cpu.setObjectName("cpu")
         self.cpu.setValue(0)
         self.ram = QProgressBar()
+        self.ram.setObjectName("ram")
         self.ram.setValue(0)
         self.gpu = QProgressBar()
+        self.gpu.setObjectName("gpu")
         self.gpu.setValue(0)
         self.zoom_out_btn = QPushButton()
         self.zoom_out_btn.clicked.connect(lambda: self.zoom(-1))
