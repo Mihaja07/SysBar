@@ -7,10 +7,12 @@ import sys
 import data
 
 class GameBar(QWidget):
-    def __init__(self):
+    def __init__(self, screen_size:QSize):
         super().__init__()
+        self.screen_size = screen_size
         self.data = data.Data()
         self.data.get("font-size", 10)
+        self.animation_speed = 10
         self.initUI()
         self.ApplyStyle(self.data.get("font-size"))
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
@@ -69,7 +71,7 @@ class GameBar(QWidget):
 
         layout.addWidget(self.container)
 
-        self.timer.start(10)
+        self.timer.start(self.animation_speed)
     
     def zoom(self, amount):
         if self.data.get("font-size") + amount > 20 or self.data.get("font-size") + amount < 5:
@@ -117,6 +119,7 @@ class GameBar(QWidget):
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
             self._drag_pos = event.globalPos() - self.frameGeometry().topLeft()
+            self.timer.stop()
         event.accept()
     
     def mouseMoveEvent(self, event):
@@ -125,19 +128,30 @@ class GameBar(QWidget):
        event.accept()
     
     def mouseReleaseEvent(self, event):
-        self.timer.start(10)
+        self.timer.start(self.animation_speed)
         self._drag_pos = None
         event.accept()
     
     def snapWindowToEdge(self):
         pos = Vec2D(point=self.mapToGlobal(QPoint(0,0)))
+        speed = 10
+        speed_limit = .01
 
-        if pos.get_y() > 0:
-            if (pos - pos.get_y_only() / 10).length() > .01:
-                pos = pos - pos.get_y_only() / 10
+        if pos.get_y() > 0 and pos.get_y()+self.container.height() < self.screen_size.height(): #If window is not on the edge
+            if (pos.get_y() < self.screen_size.height() - pos.get_y()):     #If distance between top screen edge and window position is greater than the distance between bottom screen edge and window position
+                velocity = pos - pos.get_y_only() / speed
+                if velocity.get_y() > speed_limit:
+                    pos = velocity
+                else:
+                    pos = pos - Vec2D(0, speed_limit)
+                self.move(pos.toQpoint())
             else:
-                pos = pos - Vec2D(0, 1)
-            self.move(pos.toQpoint())
+                velocity = (Vec2D(0, self.screen_size.height()) - pos.get_y_only()) / speed
+                if velocity.get_y() > speed_limit:
+                    pos = pos + velocity
+                else:
+                    pos = pos + Vec2D(0, speed_limit)
+                self.move(pos.toQpoint())
         else:
             self.timer.stop()
 
@@ -190,6 +204,9 @@ class Vec2D:
     def length(self):
         return (self.x ** 2 + self.y ** 2) ** 0.5
 
+    def __add__(self, vec):
+        return Vec2D(self.x + vec.get_x(), self.y + vec.get_y())
+
     def __sub__(self, vec):
         return Vec2D(self.x - vec.get_x(), self.y - vec.get_y())
     
@@ -203,6 +220,6 @@ class Vec2D:
 if __name__ == '__main__':
     app = QApplication(sys.argv)
 
-    window = GameBar()
+    window = GameBar(app.primaryScreen().size())
 
     sys.exit(app.exec())
