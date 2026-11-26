@@ -3,8 +3,8 @@ QWidget{
     font-size: 8px;
 }
 QWidget#bg{
-    border-bottom-left-radius: 5px;
-    border-bottom-right-radius: 5px;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
     background: #de2e1842;
 }
 QProgressBar{
@@ -15,7 +15,7 @@ QProgressBar{
 }
 QProgressBar::chunk{
     margin: 2px;
-    background: #5b1a50a1;
+    background: #5b2b8eff;
     border-radius: 2px;
 }
 QPushButton{
