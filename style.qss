@@ -1,61 +1,71 @@
 QWidget{
     color: white;
-    font-size: //-//px;
+    font-size: fontsizepx;
 }
 QWidget#bg{
-    border-bottom-left-radius: 7px;
-    border-bottom-right-radius: 7px;
-    background: #de2e1842;
+    border-bottom-left-radius: bordertoppx;
+    border-bottom-right-radius: bordertoppx;
+    border-top-left-radius: borderbottompx;
+    border-top-right-radius: borderbottompx;
+    background: #b62e1842;
     border: 1px solid #de3e0077;
+}
+QLabel#cpu{
+    color: #ff0077ff;
+}
+QLabel#gpu{
+    color: #fff700ff;
+}
+QLabel#ram{
+    color: #ff00ff40;
 }
 QProgressBar#cpu{
     text-align: center;
     height: 11px;
     background: #981f0f38;
-    border-radius: 3px;
+    border-radius: blocborderpx;
     border: 1px solid #984400ff;
 }
 QProgressBar#gpu{
     text-align: center;
     height: 11px;
     background: #5b4c144e;
-    border-radius: 3px;
-    border: 1px solid #5bff00b3;
+    border-radius: blocborderpx;
+    border: 1px solid #54ff00b3;
 }
 QProgressBar#ram{
     text-align: center;
     height: 11px;
     background: #5b144620;
-    border-radius: 3px;
+    border-radius: blocborderpx;
     border: 1px solid #5b0ead00;
 }
 QProgressBar#cpu::chunk{
-    margin: 2px;
-    background: #5b2b8eff;
-    border-radius: 2px;
-}
-QProgressBar#gpu::chunk{
-    margin: 2px;
-    background: #5bf82bff;
-    border-radius: 2px;
+    margin: chunkmarginpx;
+    background: #3d2b8eff;
+    border-radius: chunkborderpx;
 }
 QProgressBar#ram::chunk{
-    margin: 2px;
-    background: #5b2bff60;
-    border-radius: 2px;
+    margin: chunkmarginpx;
+    background: #332bff60;
+    border-radius: chunkborderpx;
+}
+QProgressBar#gpu::chunk{
+    margin: chunkmarginpx;
+    background: #36f82bff;
+    border-radius: chunkborderpx;
 }
 QPushButton{
-    /* font-size: //-//px; */
-    height: //-//px;
-    width: //-//px;
+    height: fontsizepx;
+    width: fontsizepx;
     padding: 4px;
-    background: #e535136d;
+    background: #7a13586d;
     border: none;
-    border-radius: 4px;
+    border-radius: blocborderpx;
 }
 QPushButton:hover{
-    background: #e02c1058;
+    background: #e0104158;
 }
 QPushButton:pressed{
-    background: #130725;
+    background: #070b25;
 }
