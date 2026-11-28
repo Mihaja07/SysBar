@@ -74,12 +74,15 @@ class GameBar(QWidget):
         self.c_layout.setContentsMargins(3, 3, 3, 3)
 
         self.cpu = QProgressBar()
+        self.cpu.setFormat("0% / 0°C")
         self.cpu.setObjectName("cpu")
         self.cpu.setValue(0)
         self.ram = QProgressBar()
+        self.ram.setFormat("0 GB / 0 GB")
         self.ram.setObjectName("ram")
         self.ram.setValue(0)
         self.gpu = QProgressBar()
+        self.gpu.setFormat("0%")
         self.gpu.setObjectName("gpu")
         self.gpu.setValue(0)
         self.zoom_out_btn = QPushButton()
@@ -187,7 +190,7 @@ class GameBar(QWidget):
             self.ram.setValue(int(res.get("ram")))
 
         if not self.minimal_mode_is_on:
-            self.cpu.setFormat(str(res.get("cpu"))+"%")
+            self.cpu.setFormat(str(res.get("cpu"))+"% / "+str(res.get("cpu_temp"))+"°C")
             self.ram.setFormat(res.get("ram_"))
             self.gpu.setFormat(str(res.get("gpu"))+"%")
         self.ApplyStyle(top=self.previous_direction == "up")
