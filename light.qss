@@ -48,13 +48,14 @@ QWidget#menu_bg{
 }
 
 QComboBox#menu, QLabel#menu, QLabel#cpu_menu, QLabel#gpu_menu, QLabel#ram_menu{
-    font-size: 14px;
+    font-size: 12px;
 }
 
 QComboBox{
     background: #ad8a8a8a;
     border: 1px solid #9d383838;
     border-radius: 5px;
+    height: 20px;
 }
 QComboBox::drop-down{
         subcontrol-origin: padding;

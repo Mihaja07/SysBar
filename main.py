@@ -87,6 +87,7 @@ class GameBar(QWidget):
         self.show_RAM(self.data.get("show_ram"))
         self.show_CPU(self.data.get("show_cpu"))
         self.show_GPU(self.data.get("show_gpu"))
+        self.theme_cbx.setCurrentText(self.data.get("theme", "default"))
     
     def create_main_UI(self):
         self.main_container = QWidget(self)
@@ -150,27 +151,28 @@ class GameBar(QWidget):
         self.theme_cbx = QComboBox()
         self.theme_cbx.setObjectName("menu")
         self.theme_cbx.addItems(["default", "light", "dark"])
+        self.theme_cbx.setCurrentText(self.data.get("theme", "default"))
         self.theme_cbx.currentTextChanged.connect(self.change_theme)
         ram_chx = QCheckBox()
+        ram_chx.setObjectName("ram_chx")
         ram_chx.setChecked(self.data.get("show_ram", True))
         ram_chx.stateChanged.connect(self.show_RAM)
-        ram_chx.setObjectName("ram_chx")
         cpu_chx = QCheckBox()
+        cpu_chx.setObjectName("cpu_chx")
         cpu_chx.setChecked(self.data.get("show_cpu", True))
         cpu_chx.stateChanged.connect(self.show_CPU)
-        cpu_chx.setObjectName("cpu_chx")
         gpu_chx = QCheckBox()
+        gpu_chx.setObjectName("gpu_chx")
         gpu_chx.setChecked(self.data.get("show_gpu", True))
         gpu_chx.stateChanged.connect(self.show_GPU)
-        gpu_chx.setObjectName("gpu_chx")
 
         lb0 = QLabel("Theme:")
         lb0.setObjectName("menu")
-        lb1 = QLabel("CPU:")
+        lb1 = QLabel("show CPU:")
         lb1.setObjectName("cpu_menu")
-        lb2 = QLabel("GPU:")
+        lb2 = QLabel("show GPU:")
         lb2.setObjectName("gpu_menu")
-        lb3 = QLabel("RAM:")
+        lb3 = QLabel("show RAM:")
         lb3.setObjectName("ram_menu")
 
         layout.addWidget(lb0, alignment=Qt.AlignmentFlag.AlignRight)
@@ -222,40 +224,57 @@ class GameBar(QWidget):
             self.minimal_mode(False)
     
     def show_CPU(self, state:bool):
-        for i in self.findChildren(QCheckBox, "cpu_chx"):
-            i.setChecked(state)
-        self.data.save("show_cpu", bool(state))
-        if self.findChild(QCheckBox, "ram_chx").isChecked() or self.findChild(QCheckBox, "gpu_chx").isChecked() and state:
+        change = False
+        if not state:
             self.cpu.hide()
             self.cpu_lb.hide()
+            change = True
         if state:
             self.cpu.show()
             if not self.minimal_mode_is_on:
                 self.cpu_lb.show()
+            change = True
+        if change:
+            self.data.save("show_cpu", bool(state))
+            for i in self.findChildren(QCheckBox, "cpu_chx"):
+                i.setChecked(state)
 
     def show_GPU(self, state:bool):
-        for i in self.findChildren(QCheckBox, "gpu_chx"):
-            i.setChecked(state)
-        self.data.save("show_gpu", bool(state))
-        if self.findChild(QCheckBox, "cpu_chx").isChecked() or self.findChild(QCheckBox, "ram_chx").isChecked() and state:
+        change = False
+        if not state:
             self.gpu.hide()
             self.gpu_lb.hide()
+            change = True
         if state:
             self.gpu.show()
             if not self.minimal_mode_is_on:
                 self.gpu_lb.show()
+            change = True
+        if change:
+            for i in self.findChildren(QCheckBox, "gpu_chx"):
+                i.setChecked(state)
+            self.data.save("show_gpu", bool(state))
+        else:
+            print(bool(state))
+            for i in self.findChildren(QCheckBox, "gpu_chx"):
+                i.setChecked(not state)
 
     def show_RAM(self, state:bool):
-        for i in self.findChildren(QCheckBox, "ram_chx"):
-            i.setChecked(state)
-        self.data.save("show_ram", bool(state))
-        if self.findChild(QCheckBox, "gpu_chx").isChecked() or self.findChild(QCheckBox, "gpu_chx").isChecked() and state:
+        change = False
+        if not state:
             self.ram.hide()
             self.ram_lb.hide()
+            change = True
         if state:
             self.ram.show()
             if not self.minimal_mode_is_on:
                 self.ram_lb.show()
+            change = True
+        if change:
+            for i in self.findChildren(QCheckBox, "ram_chx"):
+                i.setChecked(state)
+            self.data.save("show_ram", bool(state))
+
     
     def setButtonIcon(self):
         size = int(self.data.get("font-size"))
