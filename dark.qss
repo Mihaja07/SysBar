@@ -1,0 +1,89 @@
+QWidget{
+    color: white;
+    font-size: fontsizepx;
+}
+QWidget#bg{
+    border-bottom-left-radius: bordertoppx;
+    border-bottom-right-radius: bordertoppx;
+    border-top-left-radius: borderbottompx;
+    border-top-right-radius: borderbottompx;
+    background: #b6202020;
+    border: 1px solid #de0c0c0c;
+}
+QLabel#cpu, QLabel#cpu_menu, QLabel#gpu, QLabel#gpu_menu, QLabel#ram, QLabel#ram_menu, QLabel#menu, QComboBox{
+    color: #ff818181;
+}
+QProgressBar#cpu, QProgressBar#gpu, QProgressBar#ram{
+    color: #ff818181;
+    text-align: center;
+    height: 11px;
+    background: #98363636;
+    border-radius: blocborderpx;
+    border: 1px solid #980c0c0c;
+}
+QProgressBar#cpu::chunk, QProgressBar#ram::chunk, QProgressBar#gpu::chunk{
+    margin: chunkmarginpx;
+    background: #9a000000;
+    border-radius: chunkborderpx;
+}
+QPushButton{
+    height: fontsizepx;
+    width: fontsizepx;
+    padding: 4px;
+    background: #8a4d4d4d;
+    border: none;
+    border-radius: blocborderpx;
+}
+QPushButton:hover{
+    background: #e0444444;
+}
+QPushButton:pressed{
+    background: #000000;
+}
+
+QWidget#menu_bg{
+    border-radius: menuborderpx;
+    background: #b6202020;
+    border: 1px solid #de0c0c0c;
+}
+
+QComboBox#menu, QLabel#menu, QLabel#cpu_menu, QLabel#gpu_menu, QLabel#ram_menu{
+    font-size: 14px;
+}
+
+QComboBox{
+    background: #ad3f3f3f;
+    border: 1px solid #9d000000;
+    border-radius: 5px;
+}
+QComboBox::drop-down{
+        subcontrol-origin: padding;
+        subcontrol-position: top right;
+        border: none;
+        background: transparent;
+        border-radius: 5px;
+}
+QComboBox::down-arrow{
+    image: url(images/down-arrow_dark.png);
+    background: transparent;
+    height: 10px;
+    width: 10px;
+}
+QAbstractItemView{
+    border: 1px solid #b7292929;
+    background: transparent;
+}
+
+QCheckBox{
+    background: transparent;
+}
+QCheckBox::indicator{
+    border: 1px solid #de000000;
+    background: #de494949;
+    border-radius: 4px;
+    height: 13px;
+    width: 13px;
+}
+QCheckBox::indicator:checked{
+    image: url(images/checked_dark.png);
+}

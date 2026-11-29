@@ -1,8 +1,8 @@
-from PyQt5.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QProgressBar, QHBoxLayout
-from PyQt5.QtCore import Qt, QThread, QObject, pyqtSignal, QSize, QPoint, QTimer
+from PyQt5.QtWidgets import QApplication, QWidget, QLabel, QPushButton, QProgressBar, QHBoxLayout, QVBoxLayout, QComboBox, QCheckBox
+from PyQt5.QtCore import Qt, QThread, QSize, QPoint, QTimer
 from PyQt5.QtGui import QIcon, QPixmap
-from res_usage import get_usage
-import time
+from vec2d  import Vec2D
+from poll import Poll
 import sys
 import data
 
@@ -10,22 +10,29 @@ class GameBar(QWidget):
     def __init__(self, app:QApplication):
         super().__init__()
         self.app = app
-        self.minimal_mode_is_on = False
         self.data = data.Data()
         self.data.get("font-size", 10)
+        self.data.get("theme", "default")
+        self.minimal_mode_is_on = False
+        self.menu_is_showing = False
         self.animation_speed = 10
+        self.margin = 5
+        self.previous_direction = "up"
         self.initUI()
         self.ApplyStyle()
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
-        self.setAttribute(Qt.WA_TranslucentBackground, True)
+        self.setAttribute(Qt.WA_TranslucentBackground, True)    #Transparency
         self.setWindowIcon(QIcon("images/icon.ico"))
         self.show()
         self.start()
+        self.position = Vec2D(point=self.mapToGlobal(QPoint(0, 0)))
+        self.timer.start(self.animation_speed)
         self._drag_pos = None
     
-    def ApplyStyle(self, top=True):
+    def ApplyStyle(self):
+        top = self.previous_direction == "up"
         try:
-            with open("style.qss", "r") as file:
+            with open(self.data.get("theme")+".qss", "r") as file:
                 style = file.read()
                 font = self.data.get("font-size")
                 style = style.replace("fontsize", str(font))
@@ -55,6 +62,7 @@ class GameBar(QWidget):
                 else:
                     style = style.replace("bordertop", "0")
                     style = style.replace("borderbottom", str(border))
+                style = style.replace("menuborder", str(border))
                 style = style.replace("blocborder", str(blocborder))
                 style = style.replace("chunkmargin", str(margin))
                 style = style.replace("chunkborder", str(chunkborder))
@@ -63,18 +71,32 @@ class GameBar(QWidget):
             pass
     
     def initUI(self):
-        layout = QHBoxLayout(self)
-        layout.setSpacing(0)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout = QVBoxLayout(self)
+        layout.setSpacing(self.margin)
+        layout.setContentsMargins(self.margin, self.margin, self.margin, self.margin)
 
-        self.container = QWidget(self)
-        self.container.setObjectName("bg")
-        self.c_layout = QHBoxLayout(self.container)
-        self.c_layout.setSpacing(3)
-        self.c_layout.setContentsMargins(3, 3, 3, 3)
+        self.bottom_menu = self.create_menu_UI()
+        self.top_menu = self.create_menu_UI()
+        self.bottom_menu.hide()
+        self.top_menu.hide()
+
+        layout.addWidget(self.top_menu)
+        layout.addWidget(self.create_main_UI())
+        layout.addWidget(self.bottom_menu)
+
+        self.show_RAM(self.data.get("show_ram"))
+        self.show_CPU(self.data.get("show_cpu"))
+        self.show_GPU(self.data.get("show_gpu"))
+    
+    def create_main_UI(self):
+        self.main_container = QWidget(self)
+        self.main_container.setObjectName("bg")
+        layout = QHBoxLayout(self.main_container)
+        layout.setSpacing(3)
+        layout.setContentsMargins(3, 3, 3, 3)
 
         self.cpu = QProgressBar()
-        self.cpu.setFormat("0% / 0°C")
+        self.cpu.setFormat("0%")
         self.cpu.setObjectName("cpu")
         self.cpu.setValue(0)
         self.ram = QProgressBar()
@@ -89,6 +111,8 @@ class GameBar(QWidget):
         self.zoom_out_btn.clicked.connect(lambda: self.zoom(-1))
         self.zoom_in_btn = QPushButton()
         self.zoom_in_btn.clicked.connect(lambda: self.zoom(1))
+        self.menu_btn = QPushButton()
+        self.menu_btn.clicked.connect(self.show_menu)
         self.close_btn = QPushButton()
         self.close_btn.clicked.connect(self.close)
 
@@ -96,29 +120,94 @@ class GameBar(QWidget):
         self.timer = QTimer()
         self.timer.timeout.connect(self.snapWindowToEdge)
 
-        self.lb1 = QLabel("CPU")
-        self.lb1.setObjectName("cpu")
-        self.lb2 = QLabel("GPU")
-        self.lb2.setObjectName("gpu")
-        self.lb3 = QLabel("RAM")
-        self.lb3.setObjectName("ram")
+        self.cpu_lb = QLabel("CPU")
+        self.cpu_lb.setObjectName("cpu")
+        self.gpu_lb = QLabel("GPU")
+        self.gpu_lb.setObjectName("gpu")
+        self.ram_lb = QLabel("RAM")
+        self.ram_lb.setObjectName("ram")
 
-        self.c_layout.addWidget(self.zoom_out_btn)
-        self.c_layout.addWidget(self.zoom_in_btn)
-        self.c_layout.addWidget(self.close_btn)
-        self.c_layout.addWidget(self.lb1)
-        self.c_layout.addWidget(self.cpu)
-        self.c_layout.addWidget(self.lb2)
-        self.c_layout.addWidget(self.gpu)
-        self.c_layout.addWidget(self.lb3)
-        self.c_layout.addWidget(self.ram)
+        layout.addWidget(self.zoom_out_btn)
+        layout.addWidget(self.zoom_in_btn)
+        layout.addWidget(self.menu_btn)
+        layout.addWidget(self.close_btn)
+        layout.addWidget(self.cpu_lb)
+        layout.addWidget(self.cpu)
+        layout.addWidget(self.gpu_lb)
+        layout.addWidget(self.gpu)
+        layout.addWidget(self.ram_lb)
+        layout.addWidget(self.ram)
 
-        layout.addWidget(self.container)
+        return self.main_container
+    
+    def create_menu_UI(self):
+        self.menu_container = QWidget(self)
+        self.menu_container.setObjectName("menu_bg")
+        layout = QHBoxLayout(self.menu_container)
+        layout.setSpacing(3)
+        layout.setContentsMargins(3, 3, 3, 3)
 
-        self.timer.start(self.animation_speed)
+        self.theme_cbx = QComboBox()
+        self.theme_cbx.setObjectName("menu")
+        self.theme_cbx.addItems(["default", "light", "dark"])
+        self.theme_cbx.currentTextChanged.connect(self.change_theme)
+        ram_chx = QCheckBox()
+        ram_chx.setChecked(self.data.get("show_ram", True))
+        ram_chx.stateChanged.connect(self.show_RAM)
+        ram_chx.setObjectName("ram_chx")
+        cpu_chx = QCheckBox()
+        cpu_chx.setChecked(self.data.get("show_cpu", True))
+        cpu_chx.stateChanged.connect(self.show_CPU)
+        cpu_chx.setObjectName("cpu_chx")
+        gpu_chx = QCheckBox()
+        gpu_chx.setChecked(self.data.get("show_gpu", True))
+        gpu_chx.stateChanged.connect(self.show_GPU)
+        gpu_chx.setObjectName("gpu_chx")
+
+        lb0 = QLabel("Theme:")
+        lb0.setObjectName("menu")
+        lb1 = QLabel("CPU:")
+        lb1.setObjectName("cpu_menu")
+        lb2 = QLabel("GPU:")
+        lb2.setObjectName("gpu_menu")
+        lb3 = QLabel("RAM:")
+        lb3.setObjectName("ram_menu")
+
+        layout.addWidget(lb0, alignment=Qt.AlignmentFlag.AlignRight)
+        layout.addWidget(self.theme_cbx)
+        layout.addWidget(lb1, alignment=Qt.AlignmentFlag.AlignRight)
+        layout.addWidget(cpu_chx)
+        layout.addWidget(lb2, alignment=Qt.AlignmentFlag.AlignRight)
+        layout.addWidget(gpu_chx)
+        layout.addWidget(lb3, alignment=Qt.AlignmentFlag.AlignRight)
+        layout.addWidget(ram_chx)
+
+        return self.menu_container
+    
+    def show_menu(self):
+        if not self.menu_is_showing:
+            if self.previous_direction == "up":
+                self.bottom_menu.show()
+                self.top_menu.hide()
+            else:
+                self.bottom_menu.hide()
+                self.top_menu.show()
+            self.menu_is_showing = True
+        else:
+            height = self.bottom_menu.height()
+            self.bottom_menu.hide()
+            self.top_menu.hide()
+            self.menu_is_showing = False
+        self.adjustSize()
+        self.timer.start()
+
+    def change_theme(self, theme):
+        self.data.save("theme", theme)
+        self.setButtonIcon()
+        self.ApplyStyle()
     
     def zoom(self, amount):
-        if self.data.get("font-size") + amount > 31 or self.data.get("font-size") + amount < 3:
+        if self.data.get("font-size") + amount > 20 or self.data.get("font-size") + amount < 3:
             return
         font_size = self.data.get("font-size")
         font_size += amount
@@ -132,33 +221,80 @@ class GameBar(QWidget):
         else:
             self.minimal_mode(False)
     
+    def show_CPU(self, state:bool):
+        for i in self.findChildren(QCheckBox, "cpu_chx"):
+            i.setChecked(state)
+        self.data.save("show_cpu", bool(state))
+        if self.findChild(QCheckBox, "ram_chx").isChecked() or self.findChild(QCheckBox, "gpu_chx").isChecked() and state:
+            self.cpu.hide()
+            self.cpu_lb.hide()
+        if state:
+            self.cpu.show()
+            if not self.minimal_mode_is_on:
+                self.cpu_lb.show()
+
+    def show_GPU(self, state:bool):
+        for i in self.findChildren(QCheckBox, "gpu_chx"):
+            i.setChecked(state)
+        self.data.save("show_gpu", bool(state))
+        if self.findChild(QCheckBox, "cpu_chx").isChecked() or self.findChild(QCheckBox, "ram_chx").isChecked() and state:
+            self.gpu.hide()
+            self.gpu_lb.hide()
+        if state:
+            self.gpu.show()
+            if not self.minimal_mode_is_on:
+                self.gpu_lb.show()
+
+    def show_RAM(self, state:bool):
+        for i in self.findChildren(QCheckBox, "ram_chx"):
+            i.setChecked(state)
+        self.data.save("show_ram", bool(state))
+        if self.findChild(QCheckBox, "gpu_chx").isChecked() or self.findChild(QCheckBox, "gpu_chx").isChecked() and state:
+            self.ram.hide()
+            self.ram_lb.hide()
+        if state:
+            self.ram.show()
+            if not self.minimal_mode_is_on:
+                self.ram_lb.show()
+    
     def setButtonIcon(self):
         size = int(self.data.get("font-size"))
-        if size < 5:
-            size = 5
+        if size < 10:
+            size = 10
         if size > 18:
             size = 18
-        icon1 = QPixmap("images/minus.png").scaled(size-2, size-2)
-        icon2 = QPixmap("images/plus.png").scaled(size-2, size-2)
-        icon3 = QPixmap("images/cross.png").scaled(size-2, size-2)
+        if self.data.get("theme") == "dark":
+            icon1 = QPixmap("images/minus_dark.png").scaled(size-2, size-2)
+            icon2 = QPixmap("images/plus_dark.png").scaled(size-2, size-2)
+            icon3 = QPixmap("images/cog_dark.png").scaled(size-2, size-2)
+            icon4 = QPixmap("images/cross_dark.png").scaled(size-2, size-2)
+        else:
+            icon1 = QPixmap("images/minus.png").scaled(size-2, size-2)
+            icon2 = QPixmap("images/plus.png").scaled(size-2, size-2)
+            icon3 = QPixmap("images/cog.png").scaled(size-2, size-2)
+            icon4 = QPixmap("images/cross.png").scaled(size-2, size-2)
 
         self.zoom_out_btn.setIcon(QIcon(icon1))
         self.zoom_in_btn.setIcon(QIcon(icon2))
-        self.close_btn.setIcon(QIcon(icon3))
+        self.menu_btn.setIcon(QIcon(icon3))
+        self.close_btn.setIcon(QIcon(icon4))
 
         self.zoom_out_btn.setIconSize(QSize(size, size))
         self.zoom_in_btn.setIconSize(QSize(size, size))
+        self.menu_btn.setIconSize(QSize(size, size))
         self.close_btn.setIconSize(QSize(size, size))
     
     def start(self):
+        """Start polling information"""
         self.update_thread = QThread()
-        self.worker = Worker()
+        self.worker = Poll()
         self.worker.moveToThread(self.update_thread)
-        self.worker.ressource.connect(self.update)
+        self.worker.usage.connect(self.update)
         self.update_thread.started.connect(self.worker.start)
         self.update_thread.start()
     
     def update(self, res:dict):
+        """Update informations on screen"""
         minvalue = 8
 
         if self.data.get("font-size") > 27:
@@ -190,23 +326,27 @@ class GameBar(QWidget):
             self.ram.setValue(int(res.get("ram")))
 
         if not self.minimal_mode_is_on:
-            self.cpu.setFormat(str(res.get("cpu"))+"% / "+str(res.get("cpu_temp"))+"°C")
+            self.cpu.setFormat(str(res.get("cpu"))+"%")
             self.ram.setFormat(res.get("ram_"))
             self.gpu.setFormat(str(res.get("gpu"))+"%")
-        self.ApplyStyle(top=self.previous_direction == "up")
+
+        self.ApplyStyle()
     
     def minimal_mode(self, activate=True):
         if activate:
-            self.lb1.hide()
-            self.lb2.hide()
-            self.lb3.hide()
+            self.cpu_lb.hide()
+            self.gpu_lb.hide()
+            self.ram_lb.hide()
             self.cpu.setFormat("")
             self.ram.setFormat("")
             self.gpu.setFormat("")
         else:
-            self.lb1.show()
-            self.lb2.show()
-            self.lb3.show()
+            if self.data.get("show_cpu"):
+                self.cpu_lb.show()
+            if self.data.get("show_gpu"):
+                self.gpu_lb.show()
+            if self.data.get("show_ram"):
+                self.ram_lb.show()
         self.minimal_mode_is_on = activate
     
     def closeEvent(self, event):
@@ -217,6 +357,8 @@ class GameBar(QWidget):
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
             self._drag_pos = event.globalPos() - self.frameGeometry().topLeft()
+            if self.menu_is_showing:
+                self.show_menu()
             self.timer.stop()
         event.accept()
     
@@ -226,97 +368,49 @@ class GameBar(QWidget):
        event.accept()
     
     def mouseReleaseEvent(self, event):
+        self.position = Vec2D(point=self.mapToGlobal(QPoint(0, 0)))
         self.timer.start(self.animation_speed)
         self._drag_pos = None
         event.accept()
     
     def snapWindowToEdge(self):
-        pos = Vec2D(point=self.mapToGlobal(QPoint(0,0)))
-        speed = 10
-        speed_limit = .01
-        screen_size = self.app.primaryScreen().size()
+        speed = 20
+        limit = .05
+        screen_height = self.app.primaryScreen().size().height()
+        screen_width = self.app.primaryScreen().size().width()
+        height = self.height()
+        width = self.width()
 
-        if pos.get_y() > 0 and pos.get_y()+self.container.height() < screen_size.height(): #If window is not on the edge
-            if (pos.get_y() < screen_size.height() - pos.get_y()):     #If distance between top screen edge and window position is greater than the distance between bottom screen edge and window position
-                velocity = pos - pos.get_y_only() / speed
-                if velocity.get_y() > speed_limit:
-                    pos = velocity
-                else:
-                    pos = pos - Vec2D(0, speed_limit)
-                self.move(pos.toQpoint())
-                self.previous_direction = "up"
-            else:
-                velocity = (Vec2D(0, screen_size.height()) - pos.get_y_only()) / speed
-                if velocity.get_y() > speed_limit:
-                    pos = pos + velocity
-                else:
-                    pos = pos + Vec2D(0, speed_limit)
-                self.move(pos.toQpoint())
-                self.previous_direction = "down"
-        else:
-            self.ApplyStyle(top=self.previous_direction == "up")
+        if self.position.get_y() + height/2 > screen_height - self.position.get_y() + height/2:   #If snapping down
+            self.previous_direction = "down"
+            velocity = Vec2D(0, screen_height - self.position.get_y() - height + self.margin)
+            velocity /= speed
+            if velocity.length() < limit:
+                velocity.set_y(limit)
+            self.position += velocity
+
+        elif self.position.get_y() + height/2 <= screen_height - self.position.get_y() + height/2:  #If snapping up
+            self.previous_direction = "up"
+            velocity = Vec2D(0, self.position.get_y() + self.margin)
+            velocity /= speed
+            if velocity.length() < limit:
+                velocity.set_y(limit)
+            self.position -= velocity
+
+        #If vertical position is out of screen
+        if self.position.get_y() <= - self.margin:
             self.timer.stop()
-
-
-class Worker(QObject):
-    ressource = pyqtSignal(dict)
-    def __init__(self):
-        super().__init__()
-        self.WAIT = 1.75
-        self.running = True
-
-    def stop(self):
-        self.running = False
-
-    def start(self):
-        while True:
-            if not self.running:
-                break
-
-            start = time.perf_counter()
-
-            usage = get_usage()
-            self.ressource.emit(usage)
-
-            elapsed = time.perf_counter() - start
-
-            time.sleep(max(0, self.WAIT - elapsed))
-
-class Vec2D:
-    def __init__(self, x=0, y=0, point:QPoint = None):
-        if point:
-            self.x = point.x()
-            self.y = point.y()
-        else:
-            self.x = x
-            self.y = y
-    
-    def toQpoint(self):
-        return QPoint(int(self.x), int(self.y))
-
-    def get_x(self):
-        return self.x
-    
-    def get_y(self):
-        return self.y
-
-    def get_y_only(self):
-        return Vec2D(0, self.y)
-    
-    def length(self):
-        return (self.x ** 2 + self.y ** 2) ** 0.5
-
-    def __add__(self, vec):
-        return Vec2D(self.x + vec.get_x(), self.y + vec.get_y())
-
-    def __sub__(self, vec):
-        return Vec2D(self.x - vec.get_x(), self.y - vec.get_y())
-    
-    def __truediv__(self, x):
-        return Vec2D(self.x / x, self.y / x)
-
-    def __str__(self):
-        return f"x: {self.x}, y: {self.y}"
+            self.position.set_y(-self.margin)
+        elif self.position.get_y() + height >= screen_height + self.margin:
+            self.timer.stop()
+            self.position.set_y(screen_height - height + self.margin)
+        #If horizontal position is out of screen
+        if self.position.get_x() < 0:
+            self.position.set_x(-self.margin)
+        elif self.position.get_x()+width > screen_width:
+            self.position.set_x(screen_width - width + self.margin)
+        
+        self.move(self.position.toQpoint())
     
 
 if __name__ == '__main__':

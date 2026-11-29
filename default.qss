@@ -10,13 +10,13 @@ QWidget#bg{
     background: #b62e1842;
     border: 1px solid #de3e0077;
 }
-QLabel#cpu{
+QLabel#cpu, QLabel#cpu_menu{
     color: #ff0077ff;
 }
-QLabel#gpu{
+QLabel#gpu, QLabel#gpu_menu{
     color: #fff700ff;
 }
-QLabel#ram{
+QLabel#ram, QLabel#ram_menu{
     color: #ff00ff40;
 }
 QProgressBar#cpu{
@@ -64,8 +64,55 @@ QPushButton{
     border-radius: blocborderpx;
 }
 QPushButton:hover{
-    background: #e0104158;
+    background: #e0143747;
 }
 QPushButton:pressed{
     background: #070b25;
+}
+
+QWidget#menu_bg{
+    border-radius: menuborderpx;
+    background: #b62e1842;
+    border: 1px solid #de3e0077;
+}
+
+QComboBox#menu, QLabel#menu, QLabel#cpu_menu, QLabel#gpu_menu, QLabel#ram_menu{
+    font-size: 14px;
+}
+
+QComboBox{
+    background: #ad13586d;
+    border: 1px solid #9d0d3a47;
+    border-radius: 5px;
+}
+QComboBox::drop-down{
+        subcontrol-origin: padding;
+        subcontrol-position: top right;
+        border: none;
+        background: transparent;
+        border-radius: 5px;
+}
+QComboBox::down-arrow{
+    image: url(images/down-arrow.png);
+    background: transparent;
+    height: 10px;
+    width: 10px;
+}
+QAbstractItemView{
+    border: 1px solid #b71b4f68;
+    background: transparent;
+}
+
+QCheckBox{
+    background: transparent;
+}
+QCheckBox::indicator{
+    border: 1px solid #de3e0077;
+    background: #de47238a;
+    border-radius: 4px;
+    height: 13px;
+    width: 13px;
+}
+QCheckBox::indicator:checked{
+    image: url(images/checked.png);
 }
