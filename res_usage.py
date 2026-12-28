@@ -4,7 +4,7 @@ import psutil
 def get_usage():
     result = subprocess.run(["powershell", "-Command", r'((((Get-Counter "\GPU Engine(*engtype_3D)\Utilization Percentage").CounterSamples) | where CookedValue).CookedValue | measure -sum).sum'],
                             capture_output=True, text=True, creationflags=subprocess.CREATE_NO_WINDOW).stdout.strip()
-    gpu = round(float(result), 1)
+    gpu = round(float(str(result).replace(",", ".")), 1)
 
     cpu = round(psutil.cpu_percent(), 1)
 
